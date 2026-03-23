@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q&A类海报生成</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        * { font-family: 'Noto Sans SC', sans-serif; }
+        .highlight-yellow { background-color: #FFE666; }
+        .text-red { color: #C8102E; font-weight: 700; }
+        .preview-container { width: 800px; margin: 0 auto; }
+        @media (max-width: 768px) {
+            .preview-container { width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 顶部导航 -->
+    <header class="bg-[#C8102E] text-white py-4 shadow-lg">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <a href="index.html" class="text-xl font-bold">← 返回首页</a>
+            <h1 class="text-xl font-bold">Q&A类海报生成</h1>
+            <div></div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 输入区 -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">输入文案</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">主标题</label>
+                        <input type="text" id="title" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：考勤假期Q&A" oninput="updatePreview()">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">问题 Q</label>
+                        <textarea id="question" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="输入问题内容" oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">回答 A</label>
+                        <textarea id="answer" rows="5" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="输入回答内容（支持换行）" oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">落款</label>
+                        <input type="text" id="signature" class="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="如：招商银行总行人力资源部" oninput="updatePreview()">
+                    </div>
+                </div>
+                
+                <button onclick="generatePoster()" class="w-full mt-6 bg-[#C8102E] text-white py-3 rounded-lg font-semibold hover:bg-[#A00D26] transition">
+                    生成海报
+                </button>
+            </div>
+
+            <!-- 预览区 -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">实时预览</h2>
+                <div class="preview-container">
+                    <div id="poster" class="bg-white" style="width: 800px; padding: 60px; box-sizing: border-box;">
+                        <!-- 主标题 -->
+                        <div id="previewTitle" class="text-4xl font-bold text-center mb-8 text-gray-800">考勤假期Q&A</div>
+                        
+                        <!-- 问题区 -->
+                        <div class="mb-6">
+                            <div class="text-3xl font-bold text-red mb-4">Q</div>
+                            <div id="previewQuestion" class="text-2xl leading-relaxed text-gray-800">这里是问题内容...</div>
+                        </div>
+                        
+                        <!-- 回答区 -->
+                        <div class="mb-8">
+                            <div class="text-3xl font-bold text-red mb-4">A</div>
+                            <div id="previewAnswer" class="text-xl leading-loose text-gray-700 whitespace-pre-wrap">这里是回答内容...</div>
+                        </div>
+                        
+                        <!-- 落款 -->
+                        <div id="previewSignature" class="text-right text-lg text-gray-600 italic">招商银行总行人力资源部</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase 配置 -->
+    <script>
+        // 🔧 请替换为你的 Firebase 配置
+        const firebaseConfig = {
+            apiKey: "your-api-key",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project.firebaseio.com",
+            projectId: "your-project-id"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        
+        // 实时预览
+        function updatePreview() {
+            document.getElementById('previewTitle').textContent = document.getElementById('title').value || '考勤假期Q&A';
+            document.getElementById('previewQuestion').textContent = document.getElementById('question').value || '这里是问题内容...';
+            document.getElementById('previewAnswer').textContent = document.getElementById('answer').value || '这里是回答内容...';
+            document.getElementById('previewSignature').textContent = document.getElementById('signature').value || '招商银行总行人力资源部';
+        }
+        
+        // 生成海报
+        function generatePoster() {
+            const poster = document.getElementById('poster');
+            html2canvas(poster, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                logging: false
+            }).then(canvas => {
+                // 累加计数
+                database.ref('posterCount').transaction((current) => {
+                    return (current || 0) + 1;
+                });
+                
+                // 下载图片
+                const link = document.createElement('a');
+                link.download = `Q&A类海报_${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                
+                alert('海报生成成功！');
+            });
+        }
+    </script>
+</body>
+</html>

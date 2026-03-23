@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q&A类海报生成</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        * { font-family: 'Noto Sans SC', sans-serif; }
+        .highlight-yellow { background-color: #FFE666; }
+        .text-red { color: #C8102E; font-weight: 700; }
+        .preview-container { width: 800px; margin: 0 auto; }
+        @media (max-width: 768px) {
+            .preview-container { width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 顶部导航 -->
+    <header class="bg-[#C8102E] text-white py-4 shadow-lg">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <a href="index.html" class="text-xl font-bold hover:opacity-80">← 返回首页</a>
+            <h1 class="text-xl font-bold">Q&A类海报生成</h1>
+            <div></div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 输入区 -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">输入文案</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">主标题</label>
+                        <input type="text" id="title" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C8102E] focus:border-transparent" placeholder="如：考勤假期Q&A" oninput="updatePreview()">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">问题 (Q)</label>
+                        <textarea id="question" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C8102E] focus:border-transparent" placeholder="输入问题内容" oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">回答 (A)</label>
+                        <textarea id="answer" rows="6" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#C8102E] focus:border-transparent" placeholder="输入回答内容" oninput="updatePreview()"></textarea>
+                    </div>
+
+                    <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+                        <p class="text-sm text-blue-800">
+                            <strong>提示：</strong>在文本中使用 <code>**文字**</code> 标记重点内容（黄色高亮），使用 <code>##文字##</code> 标记红色加粗文字
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex gap-4">
+                    <button onclick="generatePoster()" class="flex-1 bg-[#C8102E] text-white py-3 px-6 rounded-lg font-semibold hover:bg-[#A00D24] transition">
+                        生成海报
+                    </button>
+                    <button onclick="downloadPoster()" class="flex-1 bg-green-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-green-700 transition">
+                        下载海报
+                    </button>
+                </div>
+            </div>
+
+            <!-- 预览区 -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">海报预览</h2>
+                <div id="poster" class="preview-container bg-white p-8 rounded-lg shadow-lg">
+                    <div class="border-4 border-[#C8102E] rounded-lg p-8">
+                        <h1 id="preview-title" class="text-3xl font-bold text-[#C8102E] mb-6 text-center">考勤假期Q&A</h1>
+                        
+                        <div class="mb-6">
+                            <div class="text-2xl font-bold text-[#C8102E] mb-3">Q：</div>
+                            <div id="preview-question" class="text-lg text-gray-800 leading-relaxed pl-8">
+                                这里显示问题内容
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="text-2xl font-bold text-[#C8102E] mb-3">A：</div>
+                            <div id="preview-answer" class="text-lg text-gray-800 leading-relaxed pl-8">
+                                这里显示回答内容
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase 配置
+        const firebaseConfig = {
+            apiKey: "your-api-key",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project.firebaseio.com",
+            projectId: "your-project-id"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // 更新预览
+        function updatePreview() {
+            const title = document.getElementById('title').value || '考勤假期Q&A';
+            const question = document.getElementById('question').value || '这里显示问题内容';
+            const answer = document.getElementById('answer').value || '这里显示回答内容';
+            
+            document.getElementById('preview-title').textContent = title;
+            document.getElementById('preview-question').innerHTML = formatText(question);
+            document.getElementById('preview-answer').innerHTML = formatText(answer);
+        }
+
+        // 格式化文本（支持高亮和红色）
+        function formatText(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<span class="highlight-yellow">$1</span>')
+                .replace(/##(.*?)##/g, '<span class="text-red">$1</span>')
+                .replace(/\n/g, '<br>');
+        }
+
+        // 生成海报
+        function generatePoster() {
+            alert('海报已生成！您可以点击"下载海报"按钮保存图片。');
+            updateCount();
+        }
+
+        // 下载海报
+        function downloadPoster() {
+            const poster = document.getElementById('poster');
+            html2canvas(poster, {
+                scale: 2,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'qa-poster.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+
+        // 更新计数
+        function updateCount() {
+            database.ref('totalCount').transaction(count => (count || 0) + 1);
+        }
+    </script>
+</body>
+</html>

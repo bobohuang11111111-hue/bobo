@@ -1,0 +1,73 @@
+<!-- Q&A类 -->
+            <a href="template-qa.html" class="template-card bg-white rounded-xl shadow-md p-6 hover:shadow-xl border-2 border-transparent hover:border-[#C8102E]">
+                <div class="text-center">
+                    <div class="text-5xl mb-4">💬</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Q&A类</h3>
+                    <p class="text-gray-600 text-sm">问答类海报，清晰展示问题与解答</p>
+                    <div class="mt-4 text-[#C8102E] font-semibold">点击进入 →</div>
+                </div>
+            </a>
+
+            <!-- 服务/方案类 -->
+            <a href="template-service.html" class="template-card bg-white rounded-xl shadow-md p-6 hover:shadow-xl border-2 border-transparent hover:border-[#C8102E]">
+                <div class="text-center">
+                    <div class="text-5xl mb-4">📋</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">服务/方案类</h3>
+                    <p class="text-gray-600 text-sm">展示服务内容或解决方案</p>
+                    <div class="mt-4 text-[#C8102E] font-semibold">点击进入 →</div>
+                </div>
+            </a>
+
+            <!-- 月度招行上门类 -->
+            <a href="template-cmb.html" class="template-card bg-white rounded-xl shadow-md p-6 hover:shadow-xl border-2 border-transparent hover:border-[#C8102E]">
+                <div class="text-center">
+                    <div class="text-5xl mb-4">🏦</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">月度招行上门类</h3>
+                    <p class="text-gray-600 text-sm">招商银行上门服务专用模板</p>
+                    <div class="mt-4 text-[#C8102E] font-semibold">点击进入 →</div>
+                </div>
+            </a>
+
+            <!-- 多文案类 -->
+            <a href="template-multi.html" class="template-card bg-white rounded-xl shadow-md p-6 hover:shadow-xl border-2 border-transparent hover:border-[#C8102E]">
+                <div class="text-center">
+                    <div class="text-5xl mb-4">📝</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">多文案类</h3>
+                    <p class="text-gray-600 text-sm">支持多段文案内容展示</p>
+                    <div class="mt-4 text-[#C8102E] font-semibold">点击进入 →</div>
+                </div>
+            </a>
+
+            <!-- 月报类 -->
+            <a href="template-monthly.html" class="template-card bg-white rounded-xl shadow-md p-6 hover:shadow-xl border-2 border-transparent hover:border-[#C8102E]">
+                <div class="text-center">
+                    <div class="text-5xl mb-4">📊</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">月报类</h3>
+                    <p class="text-gray-600 text-sm">月度工作报告和总结</p>
+                    <div class="mt-4 text-[#C8102E] font-semibold">点击进入 →</div>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <!-- Firebase 配置 -->
+    <script>
+        // 🔧 请替换为你的 Firebase 配置
+        const firebaseConfig = {
+            apiKey: "your-api-key",
+            authDomain: "your-project.firebaseapp.com",
+            databaseURL: "https://your-project.firebaseio.com",
+            projectId: "your-project-id"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        
+        // 读取累计生成次数
+        database.ref('posterCount').on('value', (snapshot) => {
+            const count = snapshot.val() || 0;
+            document.getElementById('totalCount').textContent = count.toLocaleString();
+        });
+    </script>
+</body>
+</html>
